@@ -1,0 +1,27 @@
+# Databricks
+.databricks/
+
+# IDE / Editor
+.claude/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.env
+
+# Node / Frontend
+gmr-prospecting/frontend/node_modules/
+
+# Terraform
+*.tfstate*
+.terraform/
+
+# OS
+.DS_Store
+Thumbs.db

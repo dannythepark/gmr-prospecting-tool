@@ -1,0 +1,87 @@
+bundle:
+  name: gmr-prospecting
+
+variables:
+  warehouse_id:
+    description: "SQL warehouse ID for query execution"
+  catalog:
+    description: "Unity Catalog name"
+    default: "gmr_demo_catalog"
+  schema:
+    description: "Schema name"
+    default: "prospecting"
+  genie_space_id:
+    description: "Genie space ID for natural-language analytics (optional)"
+    default: ""
+  google_api_key_scope:
+    description: "Databricks secrets scope containing 'google-api-key'"
+    default: "gmr-secrets"
+
+targets:
+  dev:
+    default: true
+
+resources:
+  jobs:
+    # One-time setup job — creates tables and seeds data
+    gmr_setup:
+      name: "GMR Prospecting - Setup Tables"
+      tasks:
+        - task_key: setup_tables
+          notebook_task:
+            notebook_path: notebooks/00_setup_tables.py
+            base_parameters:
+              catalog: "${var.catalog}"
+              schema: "${var.schema}"
+
+    # Production batch pipeline job
+    gmr_batch_pipeline:
+      name: "GMR Prospecting - Batch Pipeline"
+      parameters:
+        - name: batch_id
+          default: ""
+        - name: batch_name
+          default: ""
+        - name: parallelism
+          default: "16"
+        - name: model
+          default: "databricks-claude-haiku-4-5"
+      tasks:
+        - task_key: run_batch
+          notebook_task:
+            notebook_path: notebooks/02_batch_pipeline.py
+            base_parameters:
+              batch_id: "{{job.parameters.batch_id}}"
+              batch_name: "{{job.parameters.batch_name}}"
+              parallelism: "{{job.parameters.parallelism}}"
+              model: "{{job.parameters.model}}"
+              catalog: "${var.catalog}"
+              schema: "${var.schema}"
+              warehouse_id: "${var.warehouse_id}"
+      schedule:
+        pause_status: PAUSED
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: America/New_York
+
+    # Single business lookup (for notebook-based demo)
+    gmr_single_lookup:
+      name: "GMR Prospecting - Single Lookup"
+      parameters:
+        - name: business_name
+          default: ""
+        - name: business_address
+          default: ""
+      tasks:
+        - task_key: process_business
+          notebook_task:
+            notebook_path: notebooks/01_process_single_business.py
+            base_parameters:
+              business_name: "{{job.parameters.business_name}}"
+              business_address: "{{job.parameters.business_address}}"
+              catalog: "${var.catalog}"
+              schema: "${var.schema}"
+
+sync:
+  exclude:
+    - gmr-prospecting/frontend/node_modules/
+    - gmr-prospecting/frontend/src/

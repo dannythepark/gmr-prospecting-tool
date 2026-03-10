@@ -1,0 +1,42 @@
+bundle:
+  name: gmr-prospecting
+
+variables:
+  warehouse_id:
+    description: "SQL warehouse ID for query execution"
+  catalog:
+    description: "Unity Catalog name"
+    default: "gmr_demo_catalog"
+  schema:
+    description: "Schema name"
+    default: "prospecting"
+  genie_space_id:
+    description: "Genie space ID for natural-language analytics (optional)"
+    default: ""
+
+targets:
+  dev:
+    default: true
+
+resources:
+  apps:
+    gmr-prospecting:
+      name: gmr-prospecting
+      source_code_path: .
+      config:
+        command:
+          - uvicorn
+          - app:app
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8000"
+        env:
+          - name: DATABRICKS_WAREHOUSE_ID
+            value: "${var.warehouse_id}"
+          - name: CATALOG
+            value: "${var.catalog}"
+          - name: SCHEMA
+            value: "${var.schema}"
+          - name: GENIE_SPACE_ID
+            value: "${var.genie_space_id}"
